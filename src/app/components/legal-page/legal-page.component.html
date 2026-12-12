@@ -1,0 +1,23 @@
+<main class="lp-page">
+    <div class="lp-inner">
+        <app-breadcrumb [current]="title || 'Policy'" [parent]="policyBreadcrumb"></app-breadcrumb>
+        @if (isLoading) {
+            <div class="lp-sk-title"></div>
+            <div class="lp-sk-line w80 mt-3"></div>
+            <div class="lp-sk-line w60 mt-2"></div>
+            <div class="lp-sk-line w90 mt-2"></div>
+            <div class="lp-sk-line w50 mt-2"></div>
+        } @else if (notFound) {
+            <div class="lp-not-found">
+                <h1>Page not found</h1>
+                <a routerLink="/policies" class="lp-back">&larr; Back to Policies</a>
+            </div>
+        } @else {
+            <div class="lp-header">
+                <h1 class="lp-title">{{ title }}</h1>
+                <div class="lp-divider"></div>
+            </div>
+            <div class="lp-content" [innerHTML]="content"></div>
+        }
+    </div>
+</main>

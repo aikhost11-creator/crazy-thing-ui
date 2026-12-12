@@ -1,0 +1,192 @@
+<!-- Home banner -->
+<section class="home-slider-section">
+    <picture>
+        <source *ngIf="mobileHeroImage" media="(max-width: 767px)" [attr.srcset]="mobileHeroImage" />
+        <img [src]="heroImage" alt="Storefront banner" class="static-banner-img" fetchpriority="high" />
+    </picture>
+</section>
+
+<section class="collection" aria-labelledby="collection-title">
+    <div class="collection-inner">
+        <div class="collection-heading">
+            <h2 id="collection-title">Explore the <em>collection</em></h2>
+            <p>Find your favourites in our latest collection.</p>
+        </div>
+
+        @if (productsLoading) {
+            <div class="loading-grid" role="status" aria-label="Loading products">
+                <div></div><div></div>
+            </div>
+        } @else if (slides.length) {
+            <div #productTrack class="product-track"
+                 [attr.tabindex]="canLoop ? 0 : null" role="group" aria-label="Product slides"
+                 (keydown.arrowleft)="moveWithKeyboard($event, -1)"
+                 (keydown.arrowright)="moveWithKeyboard($event, 1)"
+                 (scroll)="canLoop && onTrackScroll()">
+                @for (page of slides; track index; let index = $index) {
+                    <div class="carousel-page" [attr.aria-hidden]="isLoopCopy(index) ? 'true' : null">
+                    @for (product of page; track product.id) {
+                    <article class="collection-card" [attr.aria-hidden]="isLoopCopy(index) ? 'true' : null">
+                        <a class="product-photo" [routerLink]="['/product', product.slug]"
+                           [attr.tabindex]="isLoopCopy(index) ? -1 : null" [attr.aria-label]="product.name">
+                            @if (product.avgRating > 0) {
+                                <span class="product-rating">
+                                    <span aria-hidden="true">&#9733;</span> {{ product.avgRating | number:'1.1-1' }}
+                                </span>
+                            }
+                            @if (product.images[0]; as photo) {
+                                <img [src]="photo" alt="" loading="lazy" decoding="async" draggable="false">
+                            } @else {
+                                <span aria-hidden="true">Crazy Things</span>
+                            }
+                        </a>
+                        <div class="product-info">
+                            @if (product.categoryName) {
+                                <div class="product-meta">
+                                    <span>{{ product.categoryName }}</span>
+                                </div>
+                            }
+                            <h3><a [routerLink]="['/product', product.slug]"
+                                [attr.tabindex]="isLoopCopy(index) ? -1 : null">{{ product.name }}</a></h3>
+                            @if (product.descriptionPreview) {
+                                <p class="product-summary">{{ product.descriptionPreview }}</p>
+                            }
+                            @if (product.highlights?.length) {
+                                <ul class="product-highlights" aria-label="Product highlights">
+                                    @for (highlight of product.highlights; track $index) {
+                                        <li>{{ highlight }}</li>
+                                    }
+                                </ul>
+                            } @else if (product.optionLabels.length) {
+                                <ul class="product-options" aria-label="Available options">
+                                    @for (option of product.optionLabels; track $index) {
+                                        <li>{{ option }}</li>
+                                    }
+                                </ul>
+                            }
+                            <div class="product-footer">
+                                <div class="product-price">
+                                    @if (product.salePrice && product.salePrice < product.price) {
+                                        <strong>{{ sharedservice.currency }}{{ product.salePrice }}</strong>
+                                        <del>{{ sharedservice.currency }}{{ product.price }}</del>
+                                        <span class="product-saving">
+                                            Save {{ sharedservice.currency }}{{ product.price - product.salePrice | number:'1.0-2' }}
+                                        </span>
+                                    } @else {
+                                        <strong>{{ sharedservice.currency }}{{ product.price }}</strong>
+                                    }
+                                </div>
+                                <a class="product-cta" [routerLink]="['/product', product.slug]"
+                                   [attr.tabindex]="isLoopCopy(index) ? -1 : null">
+                                    View Product <span aria-hidden="true">&rarr;</span>
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                    }
+                    </div>
+                }
+            </div>
+            @if (productsFailed) {
+                <p class="collection-message">Some products could not be loaded. <a routerLink="/shop">Open the shop</a>.</p>
+            }
+        } @else {
+            <p class="collection-message">{{ productsFailed ? 'Products are temporarily unavailable.' : 'No products available yet.' }}</p>
+        }
+    </div>
+</section>
+
+<div class="quality-strip">
+    <div class="quality-window">
+        <div class="quality-track">
+            @for (copy of [false, true]; track copy) {
+                <ul class="quality-items" aria-label="Store highlights" [attr.aria-hidden]="copy ? 'true' : null">
+                    @for (highlight of highlights; track highlight) {
+                        <li>{{ highlight }}</li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+<section class="product-range" aria-labelledby="range-title">
+    <div class="range-inner">
+        <header class="range-heading">
+            <h2 id="range-title">Find your next favourite.</h2>
+            <p>Explore the range and pick what suits you.</p>
+        </header>
+
+        @if (productsLoading) {
+            <div class="range-grid range-loading" role="status" aria-label="Loading product range">
+                <div></div><div></div>
+            </div>
+        } @else if (products.length) {
+            <div class="range-grid">
+                @for (product of products; track product.id) {
+                    <app-catalog-card [product]="product" [currency]="sharedservice.currency"></app-catalog-card>
+                }
+            </div>
+        } @else {
+            <p>{{ productsFailed ? 'Products are temporarily unavailable.' : 'No products available yet.' }}</p>
+        }
+    </div>
+</section>
+
+<section class="brand-story" aria-labelledby="brand-story-title">
+    <div class="brand-story-inner">
+        <div class="brand-story-intro">
+            <h2 id="brand-story-title">Good finds.<br><em>Simple shopping.</em></h2>
+            <p>Explore what’s in store at Crazy Things. Find what suits you, check the details, and shop at your own pace.</p>
+            <a class="brand-story-link" routerLink="/about-us">Read our story <span aria-hidden="true">&rarr;</span></a>
+        </div>
+
+        <ul class="brand-story-grid">
+            @for (highlight of shoppingHighlights; track highlight.title) {
+                <li>
+                    <span class="brand-story-icon"><i [class]="'fa-solid ' + highlight.icon" aria-hidden="true"></i></span>
+                    <h3>{{ highlight.title }}</h3>
+                    <p>{{ highlight.description }}</p>
+                </li>
+            }
+        </ul>
+    </div>
+</section>
+
+<section class="buying-help" aria-labelledby="buying-help-title">
+    <div class="buying-inner">
+        <header class="buying-heading">
+            <h2 id="buying-help-title">Buying from Crazy Things</h2>
+            <p>Find the details you need from checkout through delivery.</p>
+        </header>
+
+        <div class="buying-grid">
+            @for (item of orderHelp; track item.title) {
+                <a class="buying-card" [routerLink]="item.link">
+                    <span class="buying-icon"><i [class]="'fa-solid ' + item.icon" aria-hidden="true"></i></span>
+                    <h3>{{ item.title }} <span aria-hidden="true">&rarr;</span></h3>
+                    <p>{{ item.description }}</p>
+                </a>
+            }
+        </div>
+
+        <div class="first-order">
+            <div class="first-order-intro">
+                <h2>Before your first order</h2>
+                <a routerLink="/faqs">View all FAQs <span aria-hidden="true">&rarr;</span></a>
+            </div>
+            <div class="first-order-faqs">
+                @for (item of orderQuestions; track item.question) {
+                    <details>
+                        <summary>{{ item.question }} <span aria-hidden="true"></span></summary>
+                        <p>{{ item.answer }}
+                            @if (item.link) {
+                                <a [routerLink]="item.link">{{ item.label }}</a>
+                            }
+                        </p>
+                    </details>
+                }
+            </div>
+        </div>
+    </div>
+</section>

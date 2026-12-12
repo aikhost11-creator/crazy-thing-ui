@@ -1,0 +1,42 @@
+name: Deploy WEB (all shops)
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [vps1, vps2, vps3, vps4]
+    steps:
+      - name: Resolve host for ${{ matrix.target }}
+        id: host
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_HOST_2: ${{ secrets.VPS_HOST_2 }}
+          VPS_HOST_3: ${{ secrets.VPS_HOST_3 }}
+          VPS_HOST_4: ${{ secrets.VPS_HOST_4 }}
+        run: |
+          case "${{ matrix.target }}" in
+            vps1) echo "value=${VPS_HOST}" >> "$GITHUB_OUTPUT" ;;
+            vps2) echo "value=${VPS_HOST_2}" >> "$GITHUB_OUTPUT" ;;
+            vps3) echo "value=${VPS_HOST_3}" >> "$GITHUB_OUTPUT" ;;
+            vps4) echo "value=${VPS_HOST_4}" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - name: Deploy all tenants via SSH (${{ matrix.target }})
+        if: ${{ steps.host.outputs.value != '' }}
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ steps.host.outputs.value }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          script_stop: true
+          command_timeout: 60m
+          script: |
+            set -e
+            bash /var/www/multishop/sources/api/deploy/multishop/deploy-web-all.sh

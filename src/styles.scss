@@ -1,0 +1,28 @@
+/* You can add global styles to this file, and also import other style files */
+@import 'ngx-toastr/toastr';
+
+:root {
+    --site-container-width: 1420px;
+    --brand-paper: #fffbf5;
+    --brand-orange: #F59000;
+    --brand-blue: #0092CB;
+    --brand-navy: #073047;
+    --brand-ink: #13394B;
+    --font-heading: 'Bricolage Grotesque', sans-serif;
+    --font-body: 'Figtree', sans-serif;
+    --bs-body-bg: var(--brand-paper);
+    --bs-body-font-family: var(--font-body);
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading) !important;
+}
+
+body {
+    background-color: var(--brand-paper);
+    font-family: var(--font-body);
+}
+
+:disabled {
+    opacity: 0.5 !important;
+}

@@ -1,0 +1,557 @@
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- LOADING SKELETON                                                       -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="pdp-page" *ngIf="isLoading">
+  <div class="pdp-layout">
+    <div class="pdp-gallery pdp-gallery-skeleton has-thumbnails">
+      <div class="pdp-thumbs-col">
+        <div class="pdp-thumbs-track">
+          <div class="sk-thumb" *ngFor="let s of [1,2,3,4]"></div>
+        </div>
+      </div>
+      <div class="sk-main-img"></div>
+    </div>
+    <div class="pdp-info-col">
+      <div class="sk-line w70 mb10"></div>
+      <div class="sk-line w40 mb16"></div>
+      <div class="sk-line w50 mb8"></div>
+      <div class="sk-line w30 mb24"></div>
+      <div class="sk-btn mb8"></div>
+      <div class="sk-btn"></div>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- NOT FOUND -->
+<div class="pdp-not-found" *ngIf="notFound && !isLoading">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="56" height="56">
+    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+  </svg>
+  <h2>Product not found</h2>
+  <a routerLink="/shop" class="pdp-back-link">← Back to Shop</a>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- PRODUCT DETAIL                                                         -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="pdp-page" *ngIf="product && !isLoading">
+
+  <!-- ── TOP SECTION: Gallery + Info ── -->
+  <div class="pdp-layout">
+
+    <!-- ════ GALLERY ════ -->
+    <div class="pdp-gallery-col">
+
+      <div class="pdp-gallery" [class.has-thumbnails]="galleryImages.length > 1"
+        aria-label="Product photos" role="group"
+        (keydown.arrowleft)="moveGallery($event, -1)" (keydown.arrowright)="moveGallery($event, 1)">
+        <div class="pdp-thumbs-col" *ngIf="galleryImages.length > 1">
+          <div class="pdp-thumbs-track" #thumbsTrack>
+            <button type="button" class="pdp-thumb" *ngFor="let image of galleryImages; let i = index"
+              [class.active]="i === activeImageIdx" [attr.aria-pressed]="i === activeImageIdx"
+              [attr.aria-label]="'Show product image ' + (i + 1)" (click)="setActiveImage(i)">
+              <img [src]="image" alt="" loading="lazy" decoding="async" />
+            </button>
+          </div>
+        </div>
+
+        <div class="pdp-main-img-wrap">
+          <div *ngIf="galleryImages.length" class="pdp-image-track" #galleryTrack
+            [class.draggable]="galleryImages.length > 1" [class.dragging]="galleryDrag"
+            (scroll)="onGalleryScroll()"
+            (pointerdown)="startGalleryDrag($event)" (pointermove)="moveGalleryDrag($event)"
+            (pointerup)="endGalleryDrag($event)" (pointercancel)="endGalleryDrag($event)"
+            (lostpointercapture)="endGalleryDrag($event)">
+            @for (image of galleryImages; track image; let index = $index) {
+              <div class="pdp-image-slide" [attr.aria-hidden]="index === activeImageIdx ? null : 'true'">
+                <img [src]="image" [alt]="product.name + ' - image ' + (index + 1)" class="pdp-main-img"
+                  [attr.loading]="index === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="index === 0 ? 'high' : null"
+                  decoding="async" draggable="false" />
+              </div>
+            }
+          </div>
+          <span class="pdp-gallery-badge" *ngIf="product.badge">{{ product.badge }}</span>
+          <div class="pdp-img-ph" *ngIf="!galleryImages.length">
+            <i class="fa-solid fa-image" aria-hidden="true"></i>
+            <span>Image unavailable</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pdp-mob-dots" *ngIf="galleryImages.length > 1" aria-label="Choose a product photo">
+        <button type="button" *ngFor="let image of galleryImages; let i = index"
+          class="pdp-mob-dot" [class.active]="i === activeImageIdx"
+          [attr.aria-label]="'Go to image ' + (i + 1)" [attr.aria-pressed]="i === activeImageIdx"
+          (click)="setActiveImage(i)"></button>
+      </div>
+
+
+    </div>
+
+    <!-- ════ INFO ════ -->
+    <div class="pdp-info-col">
+
+      <!-- Best Sellers tag -->
+      <div class="pdp-category-tag" *ngIf="product.resultTag">{{ product.resultTag }}</div>
+      <div class="pdp-category-tag" *ngIf="!product.resultTag && product.categoryName">{{ product.categoryName | uppercase }}</div>
+
+      <div class="pdp-title-row">
+        <h1 class="pdp-name">{{ product.name }}</h1>
+        <button type="button" class="pdp-save" [class.saved]="isSaved" [attr.aria-pressed]="isSaved"
+          aria-label="Save to favourites" (click)="toggleFavourite()">
+          <i class="fa-heart" [class.fa-solid]="isSaved" [class.fa-regular]="!isSaved" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- Price -->
+      <div class="pdp-price-block">
+        <span class="pdp-price-sale">{{ sharedService.currency }}{{ displayedPrice | number:'1.0-2' }}</span>
+        <span class="pdp-price-orig" *ngIf="displayedPrice < product.price">
+          <span>MRP</span> <del>{{ sharedService.currency }}{{ product.price | number:'1.0-2' }}</del>
+        </span>
+        <span class="pdp-discount" *ngIf="discountPercent > 0">{{ discountPercent }}% off</span>
+      </div>
+
+      <button type="button" class="pdp-rating-summary" *ngIf="reviewStats?.totalCount > 0" (click)="jumpToReviews()">
+        <span class="pdp-rating-pill">{{ reviewStats.avgRating | number:'1.1-1' }} <span aria-hidden="true">&#9733;</span></span>
+        <span>{{ reviewStats.totalCount | number }} {{ reviewStats.totalCount === 1 ? 'review' : 'reviews' }}</span>
+      </button>
+
+      <!-- Variants / Size selector -->
+      <div class="pdp-variants-block" *ngIf="product.variants?.length">
+        <div class="pdp-variant-group" *ngFor="let v of product.variants">
+          <div class="pdp-variant-header-row">
+            <div class="pdp-variant-label">
+              Selected {{ v.name }} <span>{{ selectedOptions[v.name] }}</span>
+            </div>
+            <button class="pdp-size-guide-btn" *ngIf="v.name.toLowerCase().includes('size') && product.sizeGuideImage"
+              (click)="openSizeGuide()">
+              Size Guide
+            </button>
+          </div>
+          <div class="pdp-variant-options">
+            <button type="button" *ngFor="let opt of v.options"
+              class="pdp-variant-btn" [class.has-photo]="variantPhoto(opt)"
+              [class.selected]="selectedOptions[v.name] === opt.label"
+              [attr.aria-pressed]="selectedOptions[v.name] === opt.label"
+              (click)="selectVariant(v.name, opt)">
+              <img *ngIf="variantPhoto(opt) as photo" [src]="photo" alt="" loading="lazy" />
+              <span>{{ opt.label }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quantity -->
+      <div class="pdp-qty-block">
+        <div class="pdp-qty-ctrl">
+          <button class="pdp-qty-btn" (click)="decrementAddQty()" [disabled]="addQty <= 1">-</button>
+          <span class="pdp-qty-val">{{ addQty }}</span>
+          <button class="pdp-qty-btn" (click)="incrementAddQty()">+</button>
+        </div>
+      </div>
+
+      <!-- CTA -->
+      <div class="pdp-cta-btns">
+        <button class="pdp-buy-btn" #buyBtnRef (click)="buyNow()" [class.pdp-btn-shake]="showVariantError">
+          <div class="pdp-buy-row">
+            <div class="pdp-buy-text">
+              <span class="pdp-buy-main">{{ sharedService.siteConfig?.buyNowText || 'Order Now - Cash on Delivery' }}</span>
+              <span class="pdp-buy-subtext" *ngIf="sharedService.siteConfig?.buyNowSubtext">
+                {{ sharedService.siteConfig.buyNowSubtext }}
+              </span>
+            </div>
+          </div>
+        </button>
+        <div class="pdp-variant-error" *ngIf="showVariantError">
+          ⚠️ Please select {{ missingVariantName }} before ordering
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- PRODUCT DETAILS — 100% width                                          -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <section class="pdp-description-section" *ngIf="product.description" aria-labelledby="pdp-description-title">
+    <div class="pdp-description-card">
+      <header class="pdp-description-heading">
+        <span class="pdp-description-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span>
+        <h2 id="pdp-description-title">Product Details</h2>
+      </header>
+      <div class="pdp-description-content" [innerHTML]="safeDescription"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- GALLERY — 100% width                                                  -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <section class="pdp-gallery-section" *ngIf="product.galleryMedia?.length" aria-label="Product detail images">
+      <div class="pdp-gallery-grid">
+        @for (media of product.galleryMedia; track $index) {
+          @if (media.type === 'image' && media.url) {
+            <a class="pdp-gallery-item" [href]="media.url" target="_blank" rel="noopener noreferrer"
+              [attr.aria-label]="'Open detail image ' + ($index + 1)">
+              <img [src]="media.url" [alt]="media.alt || product.name + ' detail ' + ($index + 1)"
+                loading="lazy" decoding="async" />
+            </a>
+          } @else if (media.type === 'video' && media.url) {
+            <video class="pdp-gallery-item" [src]="media.url" [poster]="media.thumbnail"
+              playsinline preload="none" controls [attr.aria-label]="product.name + ' video'"></video>
+          }
+        }
+      </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CUSTOMER REVIEWS                                                       -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <section class="pdp-delivery-panel" aria-labelledby="pdp-delivery-title">
+    <div class="delivery-quick-links">
+      <a routerLink="/return-refund" aria-label="Read the return and refund policy">
+        <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i>
+        <span>Returns &amp;<br>refunds</span>
+      </a>
+      <a routerLink="/faqs">
+        <i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i>
+        <span>{{ codAvailable ? 'Cash on' : 'Payment' }}<br>{{ codAvailable ? 'Delivery' : 'options' }}</span>
+      </a>
+      <a routerLink="/contact-us">
+        <i class="fa-solid fa-headset" aria-hidden="true"></i>
+        <span>Customer<br>support</span>
+      </a>
+    </div>
+
+    <div class="delivery-panel-body">
+      <h2 id="pdp-delivery-title">Delivery Details</h2>
+      <div class="delivery-row">
+        <i class="fa-solid fa-house" aria-hidden="true"></i>
+        <div>
+          <strong class="delivery-location-label">Delivery location</strong>
+          <button type="button" class="delivery-location-toggle" [attr.aria-expanded]="deliveryFormOpen"
+            aria-controls="delivery-pincode-form" (click)="deliveryFormOpen = !deliveryFormOpen">
+            {{ deliveryFormOpen ? 'Hide pincode check' : deliveryStatus === 'accepted' ? 'Change pincode' : 'Enter pincode' }}
+          </button>
+          <form *ngIf="deliveryFormOpen" id="delivery-pincode-form" (ngSubmit)="checkDelivery()" novalidate>
+            <div class="delivery-pincode">
+              <input id="delivery-pincode" name="deliveryPincode" maxlength="6" inputmode="numeric"
+                autocomplete="postal-code" placeholder="6-digit pincode" aria-label="Pincode" [ngModel]="deliveryPincode"
+                (ngModelChange)="updateDeliveryPincode($event)" aria-describedby="delivery-feedback">
+              <button type="submit" [disabled]="deliveryChecking">Check</button>
+            </div>
+          </form>
+          <p id="delivery-feedback" class="delivery-feedback" role="status" [attr.data-status]="deliveryStatus">
+            {{ deliveryChecking ? 'Checking availability…' : deliveryMessage }}
+          </p>
+        </div>
+      </div>
+      <div class="delivery-row">
+        <i class="fa-solid fa-truck" aria-hidden="true"></i>
+        <div>
+          <strong>Shipping &amp; delivery</strong>
+          <a class="delivery-policy-link" routerLink="/shipping-policy">View shipping policy</a>
+        </div>
+      </div>
+      <div class="delivery-row">
+        <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+        <div>Fulfilled by <strong>Crazy Things</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pdp-reviews-section" id="reviews" aria-labelledby="pdp-review-heading">
+    <div class="pdp-full-section-inner">
+      <div class="pdp-reviews-header">
+        <h2 id="pdp-review-heading">Customer Reviews</h2>
+        <button *ngIf="!demoReviews" type="button" class="pdp-write-review-btn" [attr.aria-expanded]="showReviewForm"
+          (click)="showReviewForm = !showReviewForm">Write a review</button>
+      </div>
+      <p *ngIf="demoReviews" class="pdp-review-demo-note">Demo preview. Sample reviews and catalog photos are shown for layout testing.</p>
+
+      @if (reviewStats?.totalCount > 0) {
+        <div class="pdp-reviews-stats">
+          <div class="pdp-rev-overall">
+            <strong class="pdp-rev-score-num">{{ reviewStats.avgRating | number:'1.1-1' }}</strong>
+            <div class="pdp-rev-score-stars" aria-hidden="true">
+              @for (star of getStarArr(reviewStats.avgRating); track $index) {
+                <svg viewBox="0 0 20 20" width="16" height="16"
+                  [class.star-filled]="star === 'full'" [class.star-half]="star === 'half'" [class.star-empty]="star === 'empty'">
+                  <path d="M10 1l2.39 4.84 5.34.78-3.87 3.77.91 5.32L10 13.27l-4.77 2.51.91-5.32L2.27 6.62l5.34-.78z"/>
+                </svg>
+              }
+            </div>
+            <span class="pdp-rev-score-count">Based on {{ reviewStats.totalCount | number }} {{ reviewStats.totalCount === 1 ? 'review' : 'reviews' }}</span>
+          </div>
+          <div class="pdp-rev-bars" aria-label="Rating breakdown">
+            @for (rating of [5, 4, 3, 2, 1]; track rating) {
+              <div class="pdp-rev-bar-row" [attr.data-rating]="rating">
+                <span>{{ rating }}<span aria-hidden="true">&#9733;</span></span>
+                <div class="pdp-rev-bar-track" aria-hidden="true">
+                  <div class="pdp-rev-bar-fill" [style.width.%]="getStarPercent(rating)"></div>
+                </div>
+                <span class="pdp-rev-bar-count">{{ (reviewStats['star' + rating] || 0) | number }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @if (reviewPhotos.length) {
+        <section class="pdp-review-photos" aria-labelledby="pdp-review-photos-title">
+          <div class="pdp-review-photo-heading">
+            <h3 id="pdp-review-photos-title">{{ demoReviews ? 'Demo photos' : 'Photos from customers' }}</h3>
+            @if (showAllReviewPhotos && reviewPhotos.length > 8) {
+              <button type="button" (click)="showAllReviewPhotos = false">Show fewer</button>
+            }
+          </div>
+          <div class="pdp-review-photo-grid" id="pdp-review-photo-grid">
+            @for (photo of reviewPhotos | slice:0:(showAllReviewPhotos ? reviewPhotos.length : reviewPhotos.length > 8 ? 7 : 8); track photo) {
+              <a [href]="photo" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Open customer photo ' + ($index + 1)">
+                <img [src]="photo" alt="" loading="lazy" decoding="async">
+              </a>
+            }
+            @if (!showAllReviewPhotos && reviewPhotos.length > 8) {
+              <button type="button" class="pdp-review-photo-more" aria-controls="pdp-review-photo-grid"
+                [attr.aria-label]="'Show ' + (reviewPhotos.length - 7) + ' more customer photos'"
+                (click)="showAllReviewPhotos = true">
+                <img [src]="reviewPhotos[7]" alt="" loading="lazy" decoding="async">
+                <span>+{{ reviewPhotos.length - 7 }}<br>More</span>
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      @if (reviewStats?.totalCount > 0) {
+        <div class="pdp-rev-sort-row">
+          <label for="pdp-review-sort">Sort reviews</label>
+          <select id="pdp-review-sort" class="pdp-rev-sort-select" [ngModel]="reviewSort" (ngModelChange)="changeReviewSort($event)">
+            <option value="newest">Newest</option>
+            <option value="highest">Highest rated</option>
+            <option value="lowest">Lowest rated</option>
+          </select>
+        </div>
+      }
+
+      @if (reviews.length) {
+        <div class="pdp-review-grid" role="region" aria-label="Customer review list" tabindex="0">
+          @for (review of reviews; track review.id) {
+            <article class="pdp-review-card">
+              <div class="pdp-rc-top">
+                <span class="pdp-rc-avatar" aria-hidden="true">{{ (review.reviewerName || 'C').trim().charAt(0) | uppercase }}</span>
+                <div class="pdp-rc-byline">
+                  <strong class="pdp-rc-name">{{ review.reviewerName || 'Customer' }}</strong>
+                  <span class="pdp-rc-date" *ngIf="review.created_at">{{ formatDate(review.created_at) }}</span>
+                </div>
+                <span class="pdp-rc-stars" [attr.aria-label]="review.rating + ' out of 5'">
+                  @for (star of getStarArr(review.rating); track $index) {
+                    <svg aria-hidden="true" viewBox="0 0 20 20" width="14" height="14"
+                      [class.star-filled]="star === 'full'" [class.star-empty]="star !== 'full'">
+                      <path d="M10 1l2.39 4.84 5.34.78-3.87 3.77.91 5.32L10 13.27l-4.77 2.51.91-5.32L2.27 6.62l5.34-.78z"/>
+                    </svg>
+                  }
+                </span>
+              </div>
+              <h3 class="pdp-rc-title" *ngIf="review.title">{{ review.title }}</h3>
+              <p class="pdp-rc-body" *ngIf="review.body">{{ review.body }}</p>
+              <a class="pdp-rc-photo" *ngIf="review.reviewImage as photo" [href]="photo" target="_blank" rel="noopener noreferrer" aria-label="Open review photo">
+                <img [src]="photo" alt="" loading="lazy" decoding="async">
+              </a>
+            </article>
+          }
+        </div>
+      }
+
+      @if (reviewsLoading) {
+        <p class="pdp-review-state" role="status">Loading reviews?</p>
+      } @else if (reviewsUnavailable) {
+        <p class="pdp-review-state" role="status">Could not load reviews. <button type="button" (click)="loadReviews(reviews.length > 0)">Try again</button></p>
+      } @else if (!reviews.length) {
+        <p class="pdp-review-state">No reviews yet. Share your experience if you?ve tried this product.</p>
+      }
+
+      <div class="pdp-rev-load-more" *ngIf="hasMoreReviews && !reviewsLoading && !reviewsUnavailable">
+        <button type="button" class="pdp-load-more-btn" (click)="loadMoreReviews()">Load more reviews</button>
+      </div>
+
+      <!-- Write review form -->
+      <div class="pdp-write-review-form" *ngIf="showReviewForm">
+        <h3 class="pdp-wrf-title">Write a review</h3>
+        <div class="pdp-wrf-field">
+          <label>RATING</label>
+          <div class="pdp-wrf-stars">
+            <svg *ngFor="let s of [1,2,3,4,5]"
+              viewBox="0 0 20 20" width="28" height="28"
+              [class.star-filled]="s <= reviewForm.rating"
+              [class.star-empty]="s > reviewForm.rating"
+              style="cursor:pointer"
+              (click)="reviewForm.rating = s">
+              <path d="M10 1l2.39 4.84 5.34.78-3.87 3.77.91 5.32L10 13.27l-4.77 2.44.91-5.32L2.27 6.62l5.34-.78z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="pdp-wrf-field">
+          <label>REVIEW TITLE</label>
+          <input type="text" class="pdp-wrf-input" placeholder="Give your review a title"
+            [(ngModel)]="reviewForm.title" maxlength="100" />
+        </div>
+        <div class="pdp-wrf-field">
+          <label>REVIEW CONTENT</label>
+          <textarea class="pdp-wrf-textarea" rows="5" placeholder="Start writing here..."
+            [(ngModel)]="reviewForm.body"></textarea>
+        </div>
+        <div class="pdp-wrf-field">
+          <label>DISPLAY NAME</label>
+          <input type="text" class="pdp-wrf-input" placeholder="Display name"
+            [(ngModel)]="reviewForm.reviewerName" />
+        </div>
+        <div class="pdp-wrf-actions">
+          <button class="pdp-wrf-cancel" (click)="showReviewForm = false">Cancel review</button>
+          <button class="pdp-wrf-submit" (click)="submitReview()" [disabled]="reviewSubmitting">
+            {{ reviewSubmitting ? 'Submitting...' : 'Submit Review' }}
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STICKY BOTTOM BAR — mobile only                                       -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <div class="pdp-sticky-bar" [class.show]="showStickyBar">
+    <button class="pdp-sticky-buy-btn" (click)="buyNow()" [class.pdp-btn-shake]="showVariantError">
+      {{ sharedService.siteConfig?.buyNowText || 'Order Now - Cash on Delivery' }}
+      <span class="pdp-buy-subtext" *ngIf="sharedService.siteConfig?.buyNowSubtext">
+        {{ sharedService.siteConfig.buyNowSubtext }}
+      </span>
+    </button>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- SIZE GUIDE MODAL                                                       -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="sg-backdrop" [class.open]="sizeGuideOpen" (click)="closeSizeGuide()"></div>
+<div class="sg-modal" [class.open]="sizeGuideOpen" role="dialog" aria-modal="true" aria-label="Size Guide">
+  <div class="sg-modal-inner" (click)="$event.stopPropagation()">
+    <div class="sg-header">
+      <span class="sg-title">Size Guide</span>
+      <button class="sg-close" (click)="closeSizeGuide()" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="sg-body">
+      <img *ngIf="product?.sizeGuideImage" [src]="product.sizeGuideImage" alt="Size Guide" class="sg-img" />
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- CART OFFCANVAS (right slide-in)                                        -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="cart-offcanvas-backdrop" [class.open]="cartPanelOpen" (click)="closeCartPanel()"></div>
+
+<div class="cart-offcanvas" [class.open]="cartPanelOpen" role="dialog" aria-modal="true">
+
+  <!-- Header -->
+  <div class="coc-header">
+    <span class="coc-title">Cart</span>
+    <button class="coc-close" (click)="closeCartPanel()" aria-label="Close cart">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+        <line x1="18" y1="6" x2="6" y2="18"/>
+        <line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Free shipping strip -->
+  <div class="coc-free-ship">
+    <marquee>
+    🚚 Free shipping on every order
+    &nbsp;&nbsp;|&nbsp;&nbsp;
+    💥 Buy 3 Products for Just ₹699!
+    &nbsp;&nbsp;|&nbsp;&nbsp;
+    💳 Get up to 20% OFF on all Prepaid Orders!
+    &nbsp;&nbsp;|&nbsp;&nbsp;
+    </marquee>
+  </div>
+
+  <!-- Cart items -->
+  <div class="coc-items">
+    <div class="coc-empty" *ngIf="cartService.items.length === 0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48">
+        <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
+        <line x1="3" y1="6" x2="21" y2="6"/>
+        <path d="M16 10a4 4 0 01-8 0"/>
+      </svg>
+      <p>Your cart is empty</p>
+    </div>
+
+    <div class="coc-item" *ngFor="let item of cartService.items">
+      <div class="coc-item-img">
+        <img *ngIf="item.image" [src]="item.image" [alt]="item.name" />
+        <div *ngIf="!item.image" class="coc-item-img-ph"></div>
+      </div>
+      <div class="coc-item-info">
+        <div class="coc-item-name">{{ item.name }}</div>
+        <div class="coc-item-price">₹ {{ item.salePrice || item.price }}</div>
+        <div class="coc-item-qty">
+          <button class="coc-qty-btn" (click)="cartService.updateQty(item.id, item.quantity - 1, item.selectedOptions)">−</button>
+          <span class="coc-qty-val">{{ item.quantity }}</span>
+          <button class="coc-qty-btn" (click)="cartService.updateQty(item.id, item.quantity + 1, item.selectedOptions)">+</button>
+        </div>
+      </div>
+      <div class="coc-item-right">
+        <span class="coc-item-total">₹ {{ (item.salePrice || item.price) * item.quantity }}</span>
+        <button class="coc-item-remove" (click)="cartService.removeItem(item.id, item.selectedOptions)" aria-label="Remove">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="coc-footer" *ngIf="cartService.items.length > 0">
+    <div class="coc-total-row">
+      <span class="coc-total-label">TOTAL</span>
+      <span class="coc-total-val">₹ {{ cartService.getTotal() }}</span>
+    </div>
+    <button class="coc-place-order-btn" (click)="goToCheckout()">
+      <span class="coc-order-main">PLACE ORDER</span>
+      <span class="coc-order-sub">Upto 15% off on Prepaid Orders</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+        <polyline points="9 18 15 12 9 6"/>
+      </svg>
+    </button>
+  </div>
+
+</div>
+
+<section class="pdp-suggestions" *ngIf="suggestedProducts.length" aria-labelledby="pdp-suggestions-title">
+  <div class="pdp-suggestions-inner">
+    <header>
+      <h2 id="pdp-suggestions-title">Find your next favourite.</h2>
+      <p>More finds you might like.</p>
+    </header>
+    <div class="pdp-suggestions-grid">
+      @for (suggestion of suggestedProducts; track suggestion.id) {
+        <app-catalog-card [product]="suggestion" [currency]="sharedService.currency"></app-catalog-card>
+      }
+    </div>
+  </div>
+</section>

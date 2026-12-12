@@ -1,0 +1,58 @@
+<main class="faq-page">
+  <div class="faq-shell">
+    <app-breadcrumb current="FAQ"></app-breadcrumb>
+
+    <header class="faq-hero" [class.with-banner]="config?.bannerImage">
+      <div class="faq-hero-copy">
+        <h1>{{ config?.pageTitle || 'Frequently asked questions' }}</h1>
+        <p>{{ config?.pageSubtitle || 'Find answers about orders, delivery, payments and more.' }}</p>
+      </div>
+      <img *ngIf="config?.bannerImage" [src]="config.bannerImage" alt="" class="faq-hero-image">
+    </header>
+
+    <div class="faq-content">
+      <aside class="faq-sidebar">
+        <div class="faq-search" role="search" aria-label="Search FAQs">
+          <label for="faq-query">Find an answer</label>
+          <div class="faq-search-input">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input id="faq-query" type="search" [ngModel]="query" (ngModelChange)="updateQuery($event)"
+              placeholder="Search questions">
+            <button type="button" *ngIf="query" aria-label="Clear search" (click)="updateQuery('')">&times;</button>
+          </div>
+        </div>
+        <a class="faq-contact" routerLink="/contact-us">Contact us <span aria-hidden="true">&rarr;</span></a>
+      </aside>
+
+      <div class="faq-results" [attr.aria-busy]="isLoading">
+        @if (isLoading) {
+          <div class="faq-loading" role="status" aria-label="Loading questions"><span></span><span></span><span></span></div>
+        } @else if (loadFailed) {
+          <div class="faq-state" role="status">
+            <p>Questions are temporarily unavailable.</p>
+            <button type="button" (click)="loadTopics()">Try again</button>
+          </div>
+        } @else if (visibleTopics.length) {
+          @for (topic of visibleTopics; track topic.id) {
+            <section class="faq-topic" [attr.aria-labelledby]="'faq-topic-' + topic.id">
+              <h2 [id]="'faq-topic-' + topic.id">{{ topic.name }}</h2>
+              <div class="faq-list">
+                @for (faq of topic.faqs; track faq.id) {
+                  <details class="faq-item">
+                    <summary>{{ faq.question }}<span class="faq-indicator" aria-hidden="true"></span></summary>
+                    <p class="faq-answer">{{ faq.answer }}</p>
+                  </details>
+                }
+              </div>
+            </section>
+          }
+        } @else {
+          <div class="faq-state" role="status">
+            <p>{{ query.trim() ? 'No questions match your search.' : 'No FAQs available yet.' }}</p>
+            <button *ngIf="query.trim()" type="button" (click)="updateQuery('')">Clear search</button>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</main>

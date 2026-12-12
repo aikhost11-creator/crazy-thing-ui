@@ -1,0 +1,94 @@
+<div class="announcement-bar" aria-label="Current offers">
+  <span class="announcement-message">Buy 1 Get 2 Free</span>
+  <span class="announcement-message">Free Cash on Delivery</span>
+</div>
+
+<ng-template #headerActions>
+  <button type="button" class="header-icon" aria-label="Search products" aria-controls="header-search"
+    [attr.aria-expanded]="searchOpen" (click)="toggleSearch()">
+    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+  </button>
+  <button type="button" class="header-icon" aria-label="Shopping bag" [attr.aria-expanded]="cartDropOpen"
+    (click)="toggleCartDrop($event)">
+    <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+    <span class="bag-count" *ngIf="cartService.count">{{ cartService.count }}</span>
+  </button>
+</ng-template>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" routerLink="/" aria-label="Crazy Things home">
+      <img src="assets/img/ct-logo.png" alt="Crazy Things" width="959" height="203">
+    </a>
+
+    <nav class="primary-nav" aria-label="Main navigation">
+      <ng-container *ngTemplateOutlet="menuLinks; context: { location: 'desktop' }"></ng-container>
+    </nav>
+
+    <div class="header-actions">
+      <ng-container *ngTemplateOutlet="headerActions"></ng-container>
+      <a class="shop-all" routerLink="/shop">Shop all</a>
+      <button type="button" class="header-icon menu-toggle" aria-label="Open menu"
+        aria-controls="mobile-menu" [attr.aria-expanded]="drawerOpen" (click)="openDrawer()">
+        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+
+  <form *ngIf="searchOpen" id="header-search" class="header-search" role="search" (ngSubmit)="onSearch()">
+    <input #searchInput type="search" name="productSearch" [(ngModel)]="searchTxt"
+      aria-label="Search products" placeholder="Search products?">
+    <button type="submit" class="shop-all">Search</button>
+  </form>
+
+  <div *ngIf="cartDropOpen" class="shopping-bag" (click)="$event.stopPropagation()">
+    <h2>Shopping bag</h2>
+    <p *ngIf="!cartService.count">Your bag is empty.</p>
+    <ul *ngIf="cartService.count">
+      <li *ngFor="let item of cartService.items">{{ item.name }} ? {{ item.quantity }}</li>
+    </ul>
+    <button *ngIf="cartService.count" type="button" class="shop-all" (click)="goToCheckout()">Checkout</button>
+    <button *ngIf="!cartService.count" type="button" class="shop-all" (click)="goToCart()">Browse products</button>
+  </div>
+</header>
+
+<dialog #mobileMenu id="mobile-menu" class="mobile-drawer" aria-label="Mobile navigation"
+  (close)="onDrawerClosed()">
+  <div class="drawer-header">
+    <a class="brand" routerLink="/" aria-label="Crazy Things home" (click)="closeDrawer()">
+      <img src="assets/img/ct-logo.png" alt="Crazy Things" width="959" height="203">
+    </a>
+    <button type="button" class="header-icon drawer-close" aria-label="Close menu" autofocus (click)="closeDrawer()">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <nav class="drawer-nav" aria-label="Mobile links">
+    <ng-container *ngTemplateOutlet="menuLinks; context: { location: 'mobile' }"></ng-container>
+  </nav>
+
+  <div class="drawer-footer">
+    <a class="drawer-shop" routerLink="/shop" (click)="closeDrawer()">Shop all <span aria-hidden="true">&rarr;</span></a>
+  </div>
+</dialog>
+
+<ng-template #menuLinks let-location="location">
+  <div class="menu-entry" *ngFor="let item of menuItems">
+    <ng-container *ngIf="item.children; else directLink">
+      <button type="button" class="menu-trigger" [attr.aria-expanded]="openMenuLabel === item.label"
+        [attr.aria-controls]="location + '-menu-' + item.label" (click)="toggleMenu(item.label, $event)">
+        {{ item.label }} <span class="menu-caret" aria-hidden="true"></span>
+      </button>
+      <div class="menu-children" [id]="location + '-menu-' + item.label"
+        *ngIf="openMenuLabel === item.label && (location === 'mobile' ? drawerOpen : !drawerOpen)">
+        <a *ngFor="let child of item.children" [routerLink]="child.url" (click)="followMenuLink()">
+          {{ child.label }}
+        </a>
+      </div>
+    </ng-container>
+    <ng-template #directLink>
+      <a [routerLink]="item.url" routerLinkActive="menu-active"
+        [routerLinkActiveOptions]="{ exact: item.url === '/' }" (click)="followMenuLink()">{{ item.label }}</a>
+    </ng-template>
+  </div>
+</ng-template>

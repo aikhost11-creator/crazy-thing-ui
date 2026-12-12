@@ -1,0 +1,36 @@
+<a class="range-card" [routerLink]="['/product', product.slug]" [attr.aria-label]="'View details for ' + product.name">
+    <div class="range-media">
+        @if (product.categoryName) {
+            <span class="range-category">{{ product.categoryName }}</span>
+        }
+        @if (product.images[0]; as photo) {
+            <img [src]="photo" alt="" loading="lazy" decoding="async">
+        } @else {
+            <span class="range-placeholder" aria-hidden="true">Crazy Things</span>
+        }
+    </div>
+    <div class="range-card-body">
+        <h3>{{ product.name }}</h3>
+        @if (product.descriptionPreview) {
+            <p class="range-description">{{ product.descriptionPreview }}</p>
+        }
+        @if (product.optionLabels.length) {
+            <ul class="range-options" aria-label="Available options">
+                @for (option of product.optionLabels; track option) {
+                    <li>{{ option }}</li>
+                }
+            </ul>
+        }
+        <div class="range-card-footer">
+            <div class="range-price">
+                @if (product.salePrice && product.salePrice < product.price) {
+                    <strong>{{ currency }}{{ product.salePrice }}</strong>
+                    <del>{{ currency }}{{ product.price }}</del>
+                } @else {
+                    <strong>{{ currency }}{{ product.price }}</strong>
+                }
+            </div>
+            <span class="range-arrow" aria-hidden="true">&rarr;</span>
+        </div>
+    </div>
+</a>
