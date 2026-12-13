@@ -357,9 +357,14 @@
               </div>
               <h3 class="pdp-rc-title" *ngIf="review.title">{{ review.title }}</h3>
               <p class="pdp-rc-body" *ngIf="review.body">{{ review.body }}</p>
-              <a class="pdp-rc-photo" *ngIf="review.reviewImage as photo" [href]="photo" target="_blank" rel="noopener noreferrer" aria-label="Open review photo">
-                <img [src]="photo" alt="" loading="lazy" decoding="async">
-              </a>
+              <div class="pdp-rc-photos" *ngIf="photosForReview(review) as photos" [hidden]="!photos.length">
+                @for (photo of photos; track $index) {
+                  <a class="pdp-rc-photo" [href]="photo" target="_blank" rel="noopener noreferrer"
+                    [attr.aria-label]="'Open review photo ' + ($index + 1)">
+                    <img [src]="photo" alt="" loading="lazy" decoding="async">
+                  </a>
+                }
+              </div>
             </article>
           }
         </div>
@@ -376,6 +381,8 @@
       <div class="pdp-rev-load-more" *ngIf="hasMoreReviews && !reviewsLoading && !reviewsUnavailable">
         <button type="button" class="pdp-load-more-btn" (click)="loadMoreReviews()">Load more reviews</button>
       </div>
+
+      <p *ngIf="reviewNotice" class="pdp-review-state" role="status">{{ reviewNotice }}</p>
 
       <!-- Write review form -->
       <div class="pdp-write-review-form" *ngIf="showReviewForm">
@@ -408,8 +415,25 @@
           <input type="text" class="pdp-wrf-input" placeholder="Display name"
             [(ngModel)]="reviewForm.reviewerName" />
         </div>
+        <div class="pdp-wrf-field">
+          <label for="customer-review-photos">ADD PHOTOS (OPTIONAL)</label>
+          <input id="customer-review-photos" class="pdp-wrf-input" type="file"
+            accept="image/jpeg,image/png,image/webp" multiple
+            [disabled]="reviewSubmitting || reviewAttachments.length >= 5" (change)="selectReviewPhotos($event)">
+          <small>{{ reviewAttachments.length }}/5 photos &middot; JPG, PNG or WebP &middot; 4 MB each</small>
+          <div *ngIf="reviewAttachments.length" class="pdp-rc-photos">
+            @for (photo of reviewAttachments; track photo.preview) {
+              <div class="pdp-review-file">
+                <img [src]="photo.preview" [alt]="photo.file.name">
+                <button type="button" [disabled]="reviewSubmitting" (click)="removeReviewPhoto($index)"
+                  [attr.aria-label]="'Remove ' + photo.file.name">&times;</button>
+              </div>
+            }
+          </div>
+        </div>
+        <p *ngIf="reviewError" class="pdp-review-error" role="alert">{{ reviewError }}</p>
         <div class="pdp-wrf-actions">
-          <button class="pdp-wrf-cancel" (click)="showReviewForm = false">Cancel review</button>
+          <button class="pdp-wrf-cancel" [disabled]="reviewSubmitting" (click)="closeReviewForm()">Cancel review</button>
           <button class="pdp-wrf-submit" (click)="submitReview()" [disabled]="reviewSubmitting">
             {{ reviewSubmitting ? 'Submitting...' : 'Submit Review' }}
           </button>

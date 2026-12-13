@@ -945,7 +945,44 @@ svg.star-empty  { fill: #e0e0e0; stroke: none; }
 .pdp-rc-stars { padding-top: 2px; }
 .pdp-rc-title, .pdp-rc-body { margin: 0; overflow-wrap: anywhere; }
 .pdp-rc-body { color: #354e5b; font-size: 14px; line-height: 1.48; white-space: pre-line; }
-.pdp-rc-photo { width: 72px; }
+.pdp-rc-photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+
+    &[hidden] { display: none; }
+}
+
+.pdp-rc-photo, .pdp-review-file { width: 72px; }
+
+.pdp-review-file {
+    position: relative;
+
+    img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+        border-radius: 8px;
+    }
+
+    button {
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border: 0;
+        border-radius: 50%;
+        background: #fff;
+        color: #222;
+    }
+}
+
+.pdp-review-error { color: #a11f26; }
 .pdp-review-state { margin: 12px 0 0; color: #486875; font-size: 13px; }
 .pdp-review-state button { border: 0; background: transparent; color: var(--primary-dark); text-decoration: underline; }
 .pdp-rev-load-more { margin-top: 13px; text-align: center; }

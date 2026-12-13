@@ -69,10 +69,49 @@ export class ProductDetailComponent implements OnInit, AfterViewInit, OnDestroy 
     reviewForm = { reviewerName: '', rating: 5, title: '', body: '' };
     reviewSubmitting = false;
 
+    reviewAttachments: { file: File; preview: string }[] = [];
+    reviewError = '';
+    reviewNotice = '';
+
     get reviewPhotos(): string[] {
-        return [...new Set<string>(this.reviews
-            .map(review => review.reviewImage)
-            .filter((image): image is string => typeof image === 'string' && !!image.trim()))];
+        return [...new Set(this.reviews.flatMap(review => this.photosForReview(review)))];
+    }
+
+    photosForReview(review: any): string[] {
+        const images = review.reviewImages ?? (review.reviewImage ? [review.reviewImage] : []);
+        return Array.isArray(images) ? images.filter((image): image is string => typeof image === 'string' && !!image.trim())
+            .map(image => image.startsWith('/api/product/review-media/')
+                ? new URL(image, urlConstant.ProductAPI.getReviews).href
+                : image) : [];
+    }
+
+    selectReviewPhotos(event: Event) {
+        const input = event.target as HTMLInputElement;
+        const files = Array.from(input.files ?? []);
+        input.value = '';
+        this.reviewError = '';
+        if (files.length + this.reviewAttachments.length > 5) {
+            this.reviewError = 'You can attach up to 5 photos.';
+            return;
+        }
+        if (files.some(file => !/^(image\/(jpeg|png|webp))$/.test(file.type) || file.size > 4 * 1024 * 1024)) {
+            this.reviewError = 'Choose JPG, PNG or WebP photos up to 4 MB each.';
+            return;
+        }
+        this.reviewAttachments.push(...files.map(file => ({ file, preview: URL.createObjectURL(file) })));
+    }
+
+    removeReviewPhoto(index: number) {
+        const [attachment] = this.reviewAttachments.splice(index, 1);
+        URL.revokeObjectURL(attachment.preview);
+        this.reviewError = '';
+    }
+
+    closeReviewForm() {
+        this.reviewAttachments.forEach(photo => URL.revokeObjectURL(photo.preview));
+        this.reviewAttachments = [];
+        this.reviewError = '';
+        this.showReviewForm = false;
     }
 
     // Cart
@@ -165,6 +204,7 @@ export class ProductDetailComponent implements OnInit, AfterViewInit, OnDestroy 
     }
 
     ngOnDestroy(): void {
+        this.closeReviewForm();
         this.routeSub?.unsubscribe();
         this.productRequest?.unsubscribe();
         this.suggestionsRequest?.unsubscribe();
@@ -190,7 +230,9 @@ export class ProductDetailComponent implements OnInit, AfterViewInit, OnDestroy 
         this.reviewStats = null;
         this.reviewOffset = 0;
         this.hasMoreReviews = false;
-        this.showReviewForm = false;
+        this.closeReviewForm();
+        this.reviewNotice = '';
+        this.reviewForm = { reviewerName: '', rating: 5, title: '', body: '' };
         this.showAllReviewPhotos = false;
         this.activeImageIdx = 0;
         this.galleryImages = [];
@@ -556,19 +598,35 @@ export class ProductDetailComponent implements OnInit, AfterViewInit, OnDestroy 
     }
 
     submitReview() {
-        if (this.demoReviews) return;
-        if (!this.reviewForm.reviewerName.trim() || !this.reviewForm.body.trim()) return;
+        if (this.demoReviews || this.reviewSubmitting) return;
+        this.reviewError = '';
+        this.reviewNotice = '';
+        if (!this.reviewForm.reviewerName.trim() || !this.reviewForm.body.trim()) {
+            this.reviewError = 'Enter your display name and review.';
+            return;
+        }
+        const productId = this.product.id;
+        const payload = new FormData();
+        Object.entries(this.reviewForm).forEach(([key, value]) => payload.append(key, String(value)));
+        this.reviewAttachments.forEach(photo => payload.append('photos', photo.file));
         this.reviewSubmitting = true;
-        this.productService.addReview(this.product.id, this.reviewForm).subscribe({
+        this.productService.addReview(productId, payload).subscribe({
             next: () => {
                 this.reviewSubmitting = false;
-                this.showReviewForm = false;
+                if (this.product?.id !== productId) return;
+                this.closeReviewForm();
+                this.reviewNotice = 'Thanks for sharing your review.';
                 this.reviewForm = { reviewerName: '', rating: 5, title: '', body: '' };
                 this.reviewOffset = 0;
                 this.reviews = [];
                 this.loadReviews();
             },
-            error: () => { this.reviewSubmitting = false; }
+            error: err => {
+                this.reviewSubmitting = false;
+                if (this.product?.id === productId) {
+                    this.reviewError = err?.error?.error || 'Could not submit your review. Please try again.';
+                }
+            }
         });
     }
 
