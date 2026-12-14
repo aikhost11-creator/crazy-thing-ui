@@ -18,6 +18,28 @@ export class OrderSuccessComponent implements OnInit {
     loading = true;
     confettiDone = false;
     isDuplicate = false;
+    refreshingShipping = false;
+    shippingRefreshMessage = '';
+
+    refreshDeliveryStatus() {
+        if (!this.order?.id || this.refreshingShipping) return;
+        this.refreshingShipping = true;
+        this.shippingRefreshMessage = '';
+        this.http.get<any>(urlConstant.OrderAPI.getById + this.order.id).subscribe({
+            next: ({ data }) => {
+                this.refreshingShipping = false;
+                if (data) {
+                    this.order.shipping_status = data.shipping_status;
+                    this.order.status = data.status;
+                    this.shippingRefreshMessage = 'Delivery status refreshed.';
+                }
+            },
+            error: () => {
+                this.refreshingShipping = false;
+                this.shippingRefreshMessage = 'Could not refresh delivery status. Try again.';
+            },
+        });
+    }
 
     constructor(
         private route: ActivatedRoute,

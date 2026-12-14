@@ -38,8 +38,22 @@
             <input class="checkout-input" placeholder="First name *" [(ngModel)]="newAddress.firstName" />
             <input class="checkout-input" placeholder="Last name" [(ngModel)]="newAddress.lastName" />
           </div>
-          <input class="checkout-input" placeholder="Address line 1 *" [(ngModel)]="newAddress.line1" />
-          <input class="checkout-input" placeholder="Address line 2" [(ngModel)]="newAddress.line2" />
+          <div>
+            <input class="checkout-input" placeholder="Main address *" aria-label="Main address"
+              autocomplete="address-line1" required [(ngModel)]="newAddress.line1" #addressLine1="ngModel"
+              [attr.aria-invalid]="(addressSaveAttempted || addressLine1.touched) && !!addressErrors.line1"
+              [attr.aria-describedby]="(addressSaveAttempted || addressLine1.touched) && addressErrors.line1 ? 'checkout-address-line1-error' : null" />
+            <p class="checkout-address-error" id="checkout-address-line1-error" role="alert"
+              *ngIf="(addressSaveAttempted || addressLine1.touched) && addressErrors.line1">{{ addressErrors.line1 }}</p>
+          </div>
+          <div>
+            <input class="checkout-input" placeholder="Address line 2 *" aria-label="Address line 2"
+              autocomplete="address-line2" required [(ngModel)]="newAddress.line2" #addressLine2="ngModel"
+              [attr.aria-invalid]="(addressSaveAttempted || addressLine2.touched) && !!addressErrors.line2"
+              [attr.aria-describedby]="(addressSaveAttempted || addressLine2.touched) && addressErrors.line2 ? 'checkout-address-line2-error' : null" />
+            <p class="checkout-address-error" id="checkout-address-line2-error" role="alert"
+              *ngIf="(addressSaveAttempted || addressLine2.touched) && addressErrors.line2">{{ addressErrors.line2 }}</p>
+          </div>
           <div class="checkout-form-row">
             <input class="checkout-input" placeholder="City *" [(ngModel)]="newAddress.city" />
             <input class="checkout-input" placeholder="State / County" [(ngModel)]="newAddress.county" />
@@ -119,6 +133,15 @@
       <div class="checkout-section">
         <div class="checkout-section-title">Contact Number for your Delivery</div>
         <input class="checkout-input" type="tel" placeholder="Enter phone number" [(ngModel)]="contactPhone" />
+      </div>
+
+      <div class="checkout-section" *ngIf="shippingEmailRequired">
+        <label class="checkout-section-title" for="checkout-delivery-email">Email for delivery updates</label>
+        <input id="checkout-delivery-email" class="checkout-input" type="email" autocomplete="email" maxlength="254"
+          [placeholder]="authService.customer?.email || 'Enter your email'" [(ngModel)]="deliveryEmail"
+          (ngModelChange)="deliveryEmailError = ''" [attr.aria-invalid]="!!deliveryEmailError"
+          [attr.aria-describedby]="deliveryEmailError ? 'checkout-delivery-email-error' : null">
+        <p id="checkout-delivery-email-error" *ngIf="deliveryEmailError" class="checkout-address-error" role="alert">{{ deliveryEmailError }}</p>
       </div>
 
       <!-- Terms -->

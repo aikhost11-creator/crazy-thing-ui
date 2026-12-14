@@ -6,6 +6,7 @@ import { CartService, CartItem } from '../../shared/services/cart.service';
 import { CustomerAuthService } from '../../shared/services/customer-auth.service';
 import { SharedService } from '../../shared/services/shared.service';
 import { urlConstant } from '../../shared/constant/urlConst';
+import { validateAddressLines } from '../../shared/constant/address-validation';
 
 declare var Razorpay: any;
 
@@ -22,7 +23,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     items: CartItem[] = [];
     private sub!: Subscription;
 
-    deliveryCharge: number = 20;
+    get deliveryCharge(): number {
+        return Number(this.sharedService.siteConfig?.deliveryCharge ?? 20);
+    }
 
     // Addresses
     addresses: any[] = [];
@@ -30,6 +33,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     addrLoading: boolean = false;
     showAddressForm = false;
     addrSaving = false;
+    addressSaveAttempted = false;
     newAddress = {
         firstName: '',
         lastName: '',
@@ -125,6 +129,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
 
     openAddressForm(): void {
+        this.addressSaveAttempted = false;
         const c = this.authService.customer;
         this.newAddress = {
             firstName: c?.firstName || '',
@@ -140,9 +145,20 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         this.showAddressForm = true;
     }
 
+    get addressErrors() {
+        return validateAddressLines(this.newAddress.line1, this.newAddress.line2);
+    }
+
     saveAddress(): void {
-        const a = this.newAddress;
-        if (!a.firstName.trim() || !a.line1.trim() || !a.city.trim() || !a.postcode.trim()) {
+        this.addressSaveAttempted = true;
+        const errors = this.addressErrors;
+        if (errors.line1 || errors.line2) return;
+        const a = {
+            ...this.newAddress,
+            line1: this.newAddress.line1.trim(),
+            line2: this.newAddress.line2.trim(),
+        };
+        if (!a.firstName.trim() || !a.city.trim() || !a.postcode.trim()) {
             this.sharedService.showAlert(2, 'Please fill required address fields');
             return;
         }
@@ -175,8 +191,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     loadRazorpayKey(): void {
         this.http.get<any>(urlConstant.PaymentSettingsAPI.getPublic).subscribe(
             res => {
-                this.razorpayKeyId = res.keyId || '';
-                this.isPaymentActive = !!res.isActive;
+                this.shippingEmailRequired = !!res.shippingEmailRequired;
+                this.razorpayKeyId = res.razorpay?.keyId || res.keyId || '';
+                this.isPaymentActive = !!(res.razorpay?.isActive ?? res.isActive);
             },
             () => {}
         );
@@ -184,7 +201,17 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
     selectDate(dateStr: string): void { this.selectedDate = dateStr; }
 
+    deliveryEmail = '';
+    deliveryEmailError = '';
+
+    shippingEmailRequired = false;
+
     continueToPayment(): void {
+        this.deliveryEmailError = '';
+        if (this.shippingEmailRequired && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.deliveryEmail.trim() || this.authService.customer?.email || '')) {
+            this.deliveryEmailError = 'Enter a valid email for delivery updates.';
+            return;
+        }
         if (!this.contactPhone.trim()) return;
         this.step = 2;
         window.scrollTo(0, 0);
@@ -265,6 +292,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
             total: this.total,
             deliveryAddress: this.selectedAddress,
             contactPhone: this.contactPhone,
+            guestEmail: this.deliveryEmail.trim() || customer?.email || '',
             paymentMethod: 'razorpay',
             razorpayPaymentId: response.razorpay_payment_id || null,
             razorpayOrderId: response.razorpay_order_id || null,
@@ -276,7 +304,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
             payload.customerId = customer.id;
         } else {
             payload.guestName = `${this.selectedAddress?.firstName || ''} ${this.selectedAddress?.lastName || ''}`.trim();
-            payload.guestEmail = '';
         }
 
         const opts = customer?.id ? { headers: this.authHeaders } : {};

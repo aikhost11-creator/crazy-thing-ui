@@ -6,6 +6,7 @@ import { QuickCheckoutService } from '../../services/quick-checkout.service';
 import { SharedService } from '../../services/shared.service';
 import { MetaPixelService } from '../../services/meta-pixel.service';
 import { urlConstant } from '../../constant/urlConst';
+import { validateAddressLines } from '../../constant/address-validation';
 
 declare var Razorpay: any;
 
@@ -32,6 +33,7 @@ export class QuickCheckoutComponent implements OnInit, OnDestroy {
     firstName = '';
     lastName  = '';
     email    = '';
+    shippingEmailRequired = false;
     phone    = '';
     address  = '';
     landmark = '';
@@ -174,8 +176,8 @@ export class QuickCheckoutComponent implements OnInit, OnDestroy {
         if (!this.address) return null;
         return {
             name: this.fullName,
-            line1: this.address,
-            landmark: this.landmark,
+            line1: this.address.trim(),
+            landmark: this.landmark.trim(),
             city: this.city,
             state: this.state,
             postcode: this.postcode
@@ -189,11 +191,12 @@ export class QuickCheckoutComponent implements OnInit, OnDestroy {
         const ph = this.phone.trim().replace(/\D/g, '');
         if (!ph || ph.length !== 10)
             this.errors['phone'] = 'Enter valid 10 digit mobile number';
-        if (!this.address.trim() || this.address.trim().length < 12)
-            this.errors['address'] = 'Please enter your full address (min 12 characters)';
-        if(this.landmark){
-            if (this.landmark.trim().length < 4) this.errors['landmark'] = 'Please enter proper landmark';
+        if (this.shippingEmailRequired && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim())) {
+            this.errors['email'] = 'Enter a valid email for delivery updates.';
         }
+        const addressErrors = validateAddressLines(this.address, this.landmark);
+        if (addressErrors.line1) this.errors['address'] = addressErrors.line1;
+        if (addressErrors.line2) this.errors['landmark'] = addressErrors.line2;
         if (!this.postcode.trim() || !/^\d{6}$/.test(this.postcode.trim()))
             this.errors['postcode'] = 'Enter valid 6 digit pincode';
         if (!this.state.trim())  this.errors['state']  = 'Required';
@@ -204,6 +207,7 @@ export class QuickCheckoutComponent implements OnInit, OnDestroy {
     loadPaymentConfig() {
         this.http.get<any>(urlConstant.PaymentSettingsAPI.getPublic).subscribe({
             next: res => {
+                this.shippingEmailRequired = !!res.shippingEmailRequired;
                 this.razorpayKeyId  = res.razorpay?.keyId || '';
                 this.razorpayActive = !!(res.razorpay?.isActive && res.razorpay?.keyId);
                 this.phonePeActive  = !!(res.phonepe?.isActive);
@@ -331,7 +335,7 @@ export class QuickCheckoutComponent implements OnInit, OnDestroy {
                         items: this.buildItems(), subtotal: this.subtotal,
                         deliveryCharge: this.deliveryCharge, total: this.total,
                         deliveryAddress: this.buildAddress(), contactPhone: this.phone,
-                        guestName: this.fullName, guestEmail: this.email
+                        guestName: this.fullName, guestEmail: this.email.trim()
                     }));
                     window.location.href = res.redirectUrl;
                 } else {
@@ -385,7 +389,7 @@ export class QuickCheckoutComponent implements OnInit, OnDestroy {
             deliveryAddress: this.buildAddress(),
             contactPhone: this.phone,
             guestName: this.fullName,
-            guestEmail: this.email,
+            guestEmail: this.email.trim(),
             status: 'confirmed',
             ...paymentData
         };

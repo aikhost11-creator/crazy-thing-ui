@@ -107,23 +107,39 @@
                 }
             </div>
 
+            @if(shippingEmailRequired) {
+            <div class="qc-field" [class.err]="errors['email']">
+                <label class="qc-label" for="qc-delivery-email">Email for Delivery <sup>*</sup></label>
+                <input id="qc-delivery-email" type="email" autocomplete="email" maxlength="254"
+                    [(ngModel)]="email" (ngModelChange)="onFormChange()" (blur)="validate()" required
+                    [attr.aria-invalid]="!!errors['email']"
+                    [attr.aria-describedby]="errors['email'] ? 'qc-delivery-email-error' : null" />
+                @if(errors['email']) {
+                <span id="qc-delivery-email-error" class="qc-err-msg">{{ errors['email'] }}</span>
+                }
+            </div>
+            }
+
             <!-- Complete Full Address -->
             <div class="qc-field" [class.err]="errors['address']">
-                <label class="qc-label">Complete Full Address <sup>*</sup></label>
-                <input type="text" placeholder="House No. / Building Name / Street / Area" [(ngModel)]="address"
-                    (ngModelChange)="onFormChange()" (blur)="validate()" autocomplete="street-address" />
+                <label class="qc-label" for="qc-address-line1">Main Address <sup>*</sup></label>
+                <input id="qc-address-line1" type="text" placeholder="House No. / Building Name / Street / Area"
+                    [(ngModel)]="address" (ngModelChange)="onFormChange()" (blur)="validate()"
+                    autocomplete="address-line1" required [attr.aria-invalid]="!!errors['address']"
+                    [attr.aria-describedby]="errors['address'] ? 'qc-address-line1-error' : null" />
                 @if(errors['address']) {
-                <span class="qc-err-msg">{{ errors['address'] }}</span>
+                <span id="qc-address-line1-error" class="qc-err-msg">{{ errors['address'] }}</span>
                 }
             </div>
 
-            <!-- Landmark -->
-            <div class="qc-field">
-                <label class="qc-label">Landmark</label>
-                <input type="text" placeholder="Nearby school, hospital, shop ..." [(ngModel)]="landmark"
-                    (ngModelChange)="onFormChange()" autocomplete="off" />
+            <div class="qc-field" [class.err]="errors['landmark']">
+                <label class="qc-label" for="qc-address-line2">Address Line 2 / Landmark <sup>*</sup></label>
+                <input id="qc-address-line2" type="text" placeholder="Area or nearby landmark" [(ngModel)]="landmark"
+                    (ngModelChange)="onFormChange()" (blur)="validate()" autocomplete="address-line2" required
+                    [attr.aria-invalid]="!!errors['landmark']"
+                    [attr.aria-describedby]="errors['landmark'] ? 'qc-address-line2-error' : null" />
                 @if(errors['landmark']) {
-                <span class="qc-err-msg">{{ errors['landmark'] }}</span>
+                <span id="qc-address-line2-error" class="qc-err-msg">{{ errors['landmark'] }}</span>
                 }
             </div>
 

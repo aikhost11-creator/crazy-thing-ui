@@ -113,7 +113,12 @@
                 </div>
                 <div class="os-summary-row">
                     <span class="os-summary-label">Status</span>
-                    <span class="os-status-chip">{{ order.status | titlecase }}</span>
+                    <span class="os-status-chip">{{ order.shipping_status || (order.status | titlecase) }}</span>
+                    <button *ngIf="order.shipping_status && order.id" type="button" class="os-refresh-status"
+                        [disabled]="refreshingShipping" (click)="refreshDeliveryStatus()">
+                        {{ refreshingShipping ? 'Refreshing...' : 'Refresh' }}
+                    </button>
+                    <span *ngIf="shippingRefreshMessage" class="visually-hidden" role="status">{{ shippingRefreshMessage }}</span>
                 </div>
                 <div class="os-summary-row os-total-row">
                     <span class="os-summary-label">Total Paid</span>

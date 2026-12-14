@@ -363,3 +363,11 @@ $red:     #e53935;
     }
 }
 
+
+.os-refresh-status {
+    border: 0;
+    background: transparent;
+    color: var(--primary, #006789);
+    text-decoration: underline;
+    font: inherit;
+}

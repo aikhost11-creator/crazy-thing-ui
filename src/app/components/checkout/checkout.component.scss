@@ -428,6 +428,12 @@
   letter-spacing: 0.5px;
 }
 
+.checkout-address-error {
+    margin: 4px 0 0;
+    color: #b42318;
+    font-size: 12px;
+}
+
 .checkout-address-form {
   display: flex;
   flex-direction: column;
