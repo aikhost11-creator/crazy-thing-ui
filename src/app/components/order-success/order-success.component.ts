@@ -65,7 +65,9 @@ export class OrderSuccessComponent implements OnInit {
         if (!id) { this.router.navigate(['/']); return; }
 
         this.isDuplicate = this.route.snapshot.queryParamMap.get('duplicate') === '1';
-        this.fetchOrder(id);
+        const newPurchaseOrderId = window.history.state?.newPurchaseOrderId;
+        const trackPurchase = !this.isDuplicate && newPurchaseOrderId != null && String(newPurchaseOrderId) === id;
+        this.fetchOrder(id, trackPurchase);
     }
 
     // ── PhonePe callback handler ──────────────────────────────────────────────
@@ -103,7 +105,7 @@ export class OrderSuccessComponent implements OnInit {
                                     }
                                     return;
                                 }
-                                this.router.navigate(['/order-success', res.data.id], { replaceUrl: true });
+                                this.router.navigate(['/order-success', res.data.id], { replaceUrl: true, state: { newPurchaseOrderId: res?.success === true && res.alreadyExists === false ? res.data?.id : null } });
                             },
                             error: () => {
                                 // Order create failed — still show success with txn info
@@ -159,7 +161,7 @@ export class OrderSuccessComponent implements OnInit {
     }
 
     // ── Fetch order by id ─────────────────────────────────────────────────────
-    private fetchOrder(id: string) {
+    private fetchOrder(id: string, trackPurchase: boolean) {
         if (id === '0') {
             this.order = {
                 id: 0,
@@ -189,15 +191,9 @@ export class OrderSuccessComponent implements OnInit {
                         this.order._items   = this.tryParse(this.order.items, []);
                         this.order._address = this.tryParse(this.order.deliveryAddress, null);
 
-                        // Fire Purchase pixel event
-                        this.metaPixel.purchase({
-                            orderId:  String(this.order.orderNumber || this.order.id),
-                            value:    parseFloat(this.order.total) || 0,
-                            currency: this.sharedService.siteConfig?.currency || 'INR',
-                            items:    this.order._items,
-                            email:    this.order.guestEmail || '',
-                            phone:    this.order.contactPhone || ''
-                        });
+                        if (trackPurchase && String(this.order.id) === id && this.order.status !== 'cancelled') {
+                            this.metaPixel.purchase(this.order);
+                        }
                     }
                 },
                 error: () => { this.loading = false; }

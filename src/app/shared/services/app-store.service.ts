@@ -28,30 +28,8 @@ export class AppStoreService {
 
     loadAll(): void {
         const base = environment.APIUrl;
-        const CACHE_KEY = 'app_store_cache';
-        const CACHE_TTL = 5 * 60 * 1000;
-
-        try {
-            const raw = sessionStorage.getItem(CACHE_KEY);
-            if (raw) {
-                const { ts, siteConfig } = JSON.parse(raw);
-                if (Date.now() - ts < CACHE_TTL) {
-                    if (siteConfig) this._applySiteConfig(siteConfig);
-                    return;
-                }
-            }
-        } catch {}
-
-        this.http.get<any>(`${base}siteconfig/getForUi`).pipe(catchError(() => of({ data: {} }))).subscribe((res) => {
-            const config = res?.data || null;
-            if (config) this._applySiteConfig(config);
-
-            try {
-                sessionStorage.setItem(CACHE_KEY, JSON.stringify({
-                    ts: Date.now(),
-                    siteConfig: config
-                }));
-            } catch {}
+        this.http.get<any>(`${base}siteconfig/getForUi`).pipe(catchError(() => of({ data: {} }))).subscribe(res => {
+            this._applySiteConfig(res?.data || {});
         });
     }
 
@@ -63,7 +41,7 @@ export class AppStoreService {
 
     private _applySiteConfig(config: any) {
         this.sharedService.siteConfig = config;
-        if (config.metaPixelId)  this.metaPixel.init(config.metaPixelId, config.metaAccessToken || '');
+        this.metaPixel.init(config.metaPixelId);
     }
 
     buildTree(flat: any[], parentId: number | null): any[] {

@@ -270,7 +270,7 @@ export class QuickCheckoutComponent implements OnInit, OnDestroy {
 
         this.metaPixel.initiateCheckout({
             value: this.total, currency: this.currency,
-            numItems: this.qty, email: this.email, phone: this.phone
+            numItems: this.qty
         });
 
         // If only 1 method active — skip payment step, go straight to confirm
@@ -408,7 +408,7 @@ export class QuickCheckoutComponent implements OnInit, OnDestroy {
                 const orderId = res?.data?.id || res?.id;
                 this.close();
                 if (orderId) {
-                    this.router.navigate(['/order-success', orderId]);
+                    this.router.navigate(['/order-success', orderId], { state: { newPurchaseOrderId: res?.success === true && res.alreadyExists === false ? res.data?.id : null } });
                 } else {
                     this.router.navigate(['/order-success']);
                 }

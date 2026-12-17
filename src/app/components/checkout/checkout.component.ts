@@ -316,7 +316,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
                         return;
                     }
                     this.cartService.clearCart();
-                    this.router.navigate(['/order-success', res.data.id]);
+                    this.router.navigate(['/order-success', res.data.id], { state: { newPurchaseOrderId: res?.success === true && res.alreadyExists === false ? res.data?.id : null } });
                 },
                 err => {
                     this.isProcessing = false;

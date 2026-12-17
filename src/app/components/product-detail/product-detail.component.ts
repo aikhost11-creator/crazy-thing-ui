@@ -486,15 +486,17 @@ export class ProductDetailComponent implements OnInit, AfterViewInit, OnDestroy 
     addToBag() {
         if (!this.product) return;
         this.cartService.addItem(this.product, this.addQty, { ...this.selectedOptions });
+        this.metaPixel.addToCart({
+            contentId: this.product.id, contentName: this.product.name,
+            value: Number(this.product.salePrice || this.product.price) * this.addQty, currency: 'INR',
+        });
         this.addedToBag = true;
         setTimeout(() => { this.addedToBag = false; }, 2000);
     }
 
     addToBagAndOpenCart() {
         if (!this.product) return;
-        this.cartService.addItem(this.product, this.addQty, { ...this.selectedOptions });
-        this.addedToBag = true;
-        setTimeout(() => { this.addedToBag = false; }, 2000);
+        this.addToBag();
         this.openCartPanel();
     }
 
