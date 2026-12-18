@@ -33,6 +33,7 @@ export class MetaPixelService {
 
         this.pixelId = id;
         this.loadScript();
+        window.fbq?.('set', 'autoConfig', false, id);
         window.fbq?.('init', id);
         queued.forEach(send => send());
     }
@@ -55,6 +56,8 @@ export class MetaPixelService {
 
     purchase(order: { id?: number; orderNumber?: string; total?: string | number; items?: unknown }) {
         if (!order.id || !order.orderNumber) return;
+        const isConfirmation = () => window.location.hash.split('?')[0] === '#/order-success/' + order.id;
+        if (!isConfirmation()) return;
         const value = Number(order.total);
         let items: unknown;
         try { items = typeof order.items === 'string' ? JSON.parse(order.items) : order.items; }
@@ -62,6 +65,7 @@ export class MetaPixelService {
         if (!Array.isArray(items) || !items.length || !Number.isFinite(value) || value <= 0) return;
         const orderId = order.orderNumber;
         this.whenConfigured(() => {
+            if (!isConfirmation()) return;
             const legacyKey = 'px_purchase_' + orderId;
             const key = 'px_purchase_' + this.pixelId + '_' + orderId;
             if (this.purchases.has(key)) return;
